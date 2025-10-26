@@ -1,0 +1,344 @@
+---
+title: "Another Practice Midterm"
+author: "Freddy Guerron"
+date: "2025-10-26"
+output: html_document
+---
+  
+```{r}
+library(readr)
+library(fpp2)
+```
+
+```{r}
+TRANSIT <- read.csv("C:/Users/fredy/Downloads/TRANSIT.csv")
+View(TRANSIT)
+Transit_Raw<-TRANSIT$TRANSIT
+Transit_ts<-ts(Transit_Raw, frequency = 12, start = c(2000,1))
+plot(Transit_ts)
+```
+
+```{r}
+#Plot and Inference 
+##Show a time series plot. 
+plot(Transit_ts)
+
+##Please summaries your observations of the times series plot.
+###Answer: It shows clear seasonality with recurring monthly patterns and relatively stable levels from 2000 to 2019. Around 2020, there is a sharp and sudden drop, indicating a major disruption- likely due to the COVID pandemic- followed by a gradual recovery in subsequent years.
+```
+
+```{r}
+#Central Tendency
+##What are the min, meax, mean, median, 1st, and 3rd Quartile values of the time series?
+summary(Transit_ts)
+
+##Show the box plot.
+boxplot(Transit_ts)
+
+##Can you summarize your observation about the time series from the summary stats and box plot. 
+###Answer: The mean and the median are fairly close, indicating a roughly symmetrical distribution for most of the data before 2020. The IQR is a moderate spread that shows how ost transit values stayed between these levels for the mayority pf the perios. However, many outliers seen below correspond to the sharp drop in transit activity during 2020- due to COVID. 
+
+```
+
+```{r}
+#Decomposition
+##Plot the decomposition ot the time series. 
+stl_decomp <- stl(Transit_ts, s.window = "periodic")
+attributes(stl_decomp)
+plot(stl_decomp)
+
+##Is the time series seasonal?
+###Answer: Yes, repeating every 12 months. 
+
+##Is the decomposition additive or multiplicative? 
+###Answer: The season component maintains roughly the same amplitude throughout the years, which makes it additive. If the decomposition were multiplicative, those seasonal fluctuations would grow or shrink as the overall trend level changed. 
+
+##If seasonal, what are the values of the seasonal monthly indices? 
+seasonal_component <- stl_decomp$time.series[, "seasonal"]
+round(tapply(seasonal_component, cycle(Transit_ts), mean), 3)
+
+##For which month is the value of time series high and for which month is it low?  
+###Answer: The highest is October and the lowest is February. 
+
+##Can you think of the reason behind the value being high in those months and low in those months? 
+###Answer: The peak of October reflects a combination of return to routine, favorable weather and stable work patterns. While the low in February is due to the winter weather impact, reduced tourism and outdoor activity; it's also a shorter month, thus less overall people to take into consideration. 
+
+##Show the plot for time series adjusted for seasonality. Overlay this with the line for actual time series. Does seasonality have big fluctuations to the value of time series? 
+plot(Transit_ts, main = "Seasonally Adjusted vs Actual Values",
+ylab = "Transportation Cost")
+lines(seasadj(stl_decomp), col = "red")
+legend("topleft", legend = c("Actual", "Seasonally Adjusted"),
+col = c("black", "red"), lty = 1)
+
+###Answer: The seasonality does not create large fluctuations in the time series. The seasonality adjusted line overlaps closely with the actual data, indicating that while the monthly seasonal pattern exists, its impact on the overall value is moderate. 
+```
+
+```{r}
+#Naive Method
+##Ouput
+naive_forecast<-naive(Transit_ts)
+plot(naive_forecast)
+
+##Perform Residual Analysis for this technique. 
+ ##Do a plot of residuals. What does the plot indicate?
+res<- residuals(naive_forecast)
+plot(res)
+
+###Answer: There is a large negative residual around 2020, showing that the naive model could not account for the sudden decrease in transit activity during the COVID-19 pandemic. Overall, the residuals performs reasonably well for the normal conditions but struggles during extreme disruptions. 
+
+  ##Do a Histogram plot of residuals. What does the plot indicate? 
+hist(res)    
+
+###Answer: Most residuals are clustered around zero with a roughly bell-shaped distribution. Indicating the naive model's forecast errors are generally small and unbiased. 
+
+ ##Do a plot of fitted values vs residuals. What does the plot indicate? 
+plot(fitted(naive_forecast),res)
+abline(h=0, col="red")
+
+###Answer: The residuals are centered around zero, suggesting that the naive model is unbiased. However, the residuals show noticeable patterns and a wider spread at higher fitted values, indicating non-random behavior, this corresponds to the 2020 drop in transit activity, which the model could not anticipate.  
+
+  ##Do a plot of actual values vs residuals. What does the plot indicate? 
+plot(Transit_ts,res)
+abline(h=0, col="red")
+
+###Answer: The residuals are centered around zero, indicating no major bias in the naive model. However, the spread of residuals increases at higher actual transit levels, suggesting heteroscedasticity. This could indicate that the model does not fully capture the structure of the data.  
+
+  ##Do an Acf plot of the residuals. What does this plot indicate? 
+Acf(res)
+
+###Answer: It shows several significant spikes above the blue lines, specifically at lags 12 and 24, which highlights a persistent yearly seasonal relationship. However, it also indicates that the model has not fully captured the seasonality or temporal dependencies (autocorrelation) present in the data.
+
+##Print the five measures of accuracy for this forecasting technique. 
+accuracy(naive_forecast)
+
+##Forecast
+  ##Time series value for next year. Show table and plot. 
+forecast_NAIVE<- naive(Transit_ts, h = 12)
+forecast_NAIVE
+plot(forecast_NAIVE)
+forecast_NAIVE$mean
+
+##Summarize this forecasting technique.
+    ##How good is the accuracy? 
+    ##What does it predict the time series value will be in one year? 
+    ##Other observation 
+
+###Answer: The accuracy shows large RSME and MAE, which indicates errors in significant magnitude. The model predicts that transit demand will stay at its most recent level for the entire next year, with no seasonal variation or continued recovery- a flat line forecast. Overall, the model does not account for seasonal patterns, ongoing recovery after COVID-19 and the upward trajectory seen after 2021. 
+```
+
+```{r}
+#Simple Moving Averages
+##Plot the graph for the time series 
+plot(Transit_ts)
+
+##Show the Simple Moving average of order 3 on the plot above in Red
+##Show the Simple Moving average of order 6 on the plot above in Blue
+##Show the Simple Moving average of order 9 on the plot above in Green
+
+MA3 <- ma(Transit_ts, order=3)
+MA6 <- ma(Transit_ts, order=6)
+MA9 <- ma(Transit_ts, order=9)
+ 
+lines(MA3, col="red")
+lines(MA6, col="blue")
+lines(MA9, col="green")
+
+##(Bonus) Show the forecast for the next 12 months using one of the simple average orders that you feel works best for the time series
+MA6_forecast <- forecast(ma(Transit_ts, order=6), h = 12)
+plot(MA6_forecast)
+
+##What are your observations of the plot as the moving average order goes up?  
+####Answer: As the moving average order increases, the forecast becomes smoother and less responsive to recent changes. The model emphasizes long-term trends over short-term fluctuations, leading to a smoother forecast curve. 
+```
+
+```{r}
+#Simple Smoothing
+##Perform a simple smoothing forecast for the next 12 months for the time series.
+SSE_Simple <- HoltWinters(Transit_ts, beta=FALSE, gamma=FALSE)
+plot(SSE_Simple)
+forecast_SSE <- forecast(SSE_Simple, h=12)
+plot(forecast_SSE)
+forecast_SSE
+
+  ##What is the value of alpha? What does that value signify? 
+SSE_Simple$alpha
+
+###Answer: At 0.84, the model places very high emphasis on the most recent transit values. 
+
+ ##What is the value of the initial state?
+head(SSE_Simple$fitted)
+
+###Answer: 724,934
+
+##What is the value of sigma? What does the sigma signify?
+res <- residuals(SSE_Simple)
+sigma <- sd(res)
+sigma
+
+###Answer: At ±55,320 transit units; this is the typical size of the forecast errors- meaning how far, on average, the model's predictions deviate from the actual observed values. 
+
+##Perform Residual Analysis for this technique. 
+  ## Do a plot of residuals. What does the plot indicate?
+plot(res, main="Simple Smoothing Residuals")
+
+###Answer: The residuals fluctuate around zero with no strong overall bias, indicating that the Simple Smoothing model does not consistently over -or under- predict the data. The large spike during year 2020 shows that the model fails to capture the strong seasonal pattern and abrupt structural changes in the series. 
+
+  ##Do a Histogram plot of residuals. What does the plot indicate? 
+hist(res, main="Histogram of Simple Smoothing Residuals")
+
+###Answer: The residual distribution is left-skewed due to large negative errors during the sudden decline in 2020. Which indicates how the model fails to fully capture major structural/seasonal changes.
+
+  ##Do a plot of fitted values vs. residuals. What does the plot indicate?  
+plot(fitted(SSE_Simple), res, main="Fitted vs Residuals")
+abline(h=0,col="red")
+
+    #For a single plot of residuals vs fitted values. 
+plot(fitted(SSE_Simple)[,1], res,
+     main = "Fitted vs Residuals",
+     xlab = "Fitted Values",
+     ylab = "Residuals")
+abline(h = 0, col = "red")
+
+###Answer: The residuals are centered around zero, indicating no major systematic bias in the forecast. However, there is still a spread at higher fitted values which indicates how it doesn't fully capture the trend or seasonality in the time series. 
+
+  ##Do a plot of actual values vs. residuals. What does the plot indicate? 
+    #First, transformed all values to numeric in order to plot. 
+actual_vals <- as.numeric(fitted(SSE_Simple)[,1]) + as.numeric(residuals(SSE_Simple))
+res_vals <- as.numeric(residuals(SSE_Simple))
+
+plot(actual_vals, res_vals,
+     main = "Actual vs Residuals",
+     xlab = "Actual Values",
+     ylab = "Residuals")
+abline(h = 0, col = "red")
+
+###Answer: The residuals fluctuate around zero, indicating no strong overall bias in the model's forecasts. We can still see an increased spread at higher values, demonstrating heteroscedasticity. 
+
+  ##Do an ACF plot of the residuals? What does this plot indicate? 
+Acf(res, main="ACF of Simple Smoothing Residuals")
+
+###Answer: There are several significant auto correlations at multiple lags, however this does not adequately capture the underlying seasonality and trend in the data. For example, we can only see occasional spikes at lag 12 and 24. 
+
+##Print the five measures of accuracy for this forecasting technique 
+forecast_SSE <- forecast(SSE_Simple, h = 12)
+accuracy(forecast_SSE)
+
+##Forecast  
+  ##Time series value for next year. Show table and plot 
+forecast_SSE
+plot(forecast_SSE)
+
+##Summarize this forecasting technique.
+    ##How good is the accuracy? 
+    ##What does it predict the time series value will be in one year? 
+    ##Other observation 
+
+###Answer: The accuracy is slightly better than the naive model, but still not strong. the model predicts that the amount of people who use public transportation services will be approximately 539,544 per month for the following year. This model ignores the clear seasonal pattern visible in the historical data, resulting in an unrealistic flat forecast. 
+```
+
+```{r}
+#Holt-Winters
+##Perform a Holt-Winters forecast for the next 12 months for the time series. 
+HW_forecast <- HoltWinters(Transit_ts)
+plot(HW_forecast)
+forecast_HW <- forecast(HW_forecast, h = 12)
+plot(forecast_HW)
+forecast_HW
+
+  ##What is the value of alpha?  What does that value signify?  
+HW_forecast$alpha
+
+###Answer: At 0.93, the model places very high weight on the most recent observations when updating the level of the series. 
+
+  ##What is the value of beta? What does that value signify? 
+HW_forecast$beta
+
+###Answer: At 0, this means the model does not include a trend component. The algorithm determined that adding a trend did not improve the model fit, possibly due to the sharp disruption in the data during the 2020 pandemic. 
+
+  ##What is the value of gamma? What does that value signify? 
+HW_forecast$gamma
+
+###Answer: At 1, the model gives full weight to the most recent seasonal observations when updating the seasonal component. This means the model adapts quickly to changing seasonal patterns. 
+
+  ##What is the value of initial states for the level, trend, and seasonality? What do these values signify? 
+head(HW_forecast$fitted)
+
+###Answer: The model estimates an initial level of about 791,034, indicating the baseline transit demand at the start of the smoothed modeling period. The initial trend is approximately 1,531 people per month. The initial seasonal values vary by month, around -4,717 for January and 39,483 for March. 
+
+##What is the value of sigma?  What does the sigma signify? 
+res <- residuals(HW_forecast)
+sigma <- sd(res)
+sigma
+
+###Answer: With a value of ±43,052, this represents the standard deviation of the models residuals, meaning that the model forecasts are typically off by this amount. This is an improvement compared to the Simple Smoothing Model, indicating that including seasonality significantly reduces forecast error.  
+
+##Perform Residual Analysis for this technique. 
+  ##Do a plot of residuals. What does the plot indicate? 
+res <- residuals(HW_forecast)
+plot(res, main="Holt-Winters Residuals", ylab="Residuals")
+abline(h=0, col="red")
+
+###Answer: The residuals appear to be mostly random and centered around zero, indicating that the model does not exhibit significant bias and has captured much of the seasonal structure in the data.  
+
+  ##Do a Histogram plot of residuals. What does the plot indicate? 
+hist(res, main="Histogram of Holt-Winters Residuals", xlab="Residuals")
+
+###Answer: The left-skewed shape and presence of a few large negative residuals suggest that the model still struggles to capture the abrupt pandemic-related decline in transit usage. 
+
+  ##Do a plot of fitted values vs. residuals. What does the plot indicate?  
+plot(fitted(HW_forecast)[,1], res,
+     main = "Fitted Values vs Residuals",
+     xlab = "Fitted Values", ylab = "Residuals")
+abline(h = 0, col = "red")
+
+###Answer: The residuals are mostly centered around zero with a relatively narrow spread, indicating that the model has reduced bias and improved forecast accuracy compared to the other models. However, a few large negative outliers remain due to the sharp pandemic-related decline in 2020, and some residual structure suggests that not all patterns are fully captured. 
+
+  ##Do a plot of actual values vs. residuals. What does the plot indicate? 
+plot(Transit_ts, res,
+    main = "Actual Values vs Residuals",
+    xlab = "Actual Values", ylab = "Residuals")
+abline(h = 0, col = "red")
+
+###Answer: The spread of residuals is smaller compared to the other models, reflecting improved predictive accuracy and better handling of seasonal patterns. However, a few large negative residuals remain during the abrupt pandemic decline. 
+
+  ##Do an ACF plot of the residuals? What does this plot indicate? 
+Acf(res, main = "ACF of Holt-Winters Residuals")
+
+###Answer: The plot indicates that the majority of the residual auto correlations fall within the 95% significance bounds, indicating minimal remaining structure in the error. This suggest that the Holt-Winters model has largely captured the seasonality and level changes of the series.
+
+##Print the five measures of accuracy for this forecasting technique 
+accuracy(forecast_HW)
+
+##Forecast
+  ##Time series value for next year. Show table and plot. 
+forecast_HW
+plot(forecast_HW, main = "Holt-Winters Forecast for Next 12 Months")
+
+##Summarize this forecasting technique 
+  ##How good is the accuracy? 
+  ##What does it predict the time series value will be in one year? 
+  ##Other observation 
+
+###Answer: The Holt-Winters method provides the most accurate and realistic forecast among the models tested. It effectively models both the level and seasonal variation of transit demand and reduces prediction error significantly. While uncertainty remains due to the abrupt pandemic downturn, the model indicates a stable seasonal recovery with forecasted ridership around 550,000 people one year from now.   
+```
+
+```{r}
+#Accuracy Summary
+##Show a table of all the forecast methods above with their accuracy measures.  
+accuracy_naive  <- accuracy(forecast_NAIVE)
+accuracy_simple <- accuracy(forecast_SSE)
+accuracy_hw     <- accuracy(forecast_HW)
+
+accuracy_naive 
+accuracy_simple
+accuracy_hw
+
+##Show the best and worst forecast method for the accuracy measure of your choice. Why did you choose that accuracy measure?
+
+###Answer: I selected MAPE as the primary accuracy measure because it is scale-free and easy to interpret as a percentage error. It is also commonly used for business and forecasting decision-making. Based on this, the Holt-Winters model performs best with the lowest average percentage error (4.27%), meaning it provides the most accurate forecasts. The Naive method performs the worst with the highest MAPE (6.06%) and generally larger forecast errors across all accuracy metrics.
+```
+
+```{r}
+#Conclusion: The time series shows clear seasonality and a strong drop during 2020, followed by a steady recovery in recent years. Based on the Holt-Winters forecast, the values are expected to continue gradually increasing over the next year, though they may not fully reach pre-2020 levels yet. Over the next 2 years, the trend is projected to remain upward, indicating continued recovery with regular seasonal fluctuations. 
+```
+
